@@ -1,0 +1,42 @@
+name: Python Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: ดึงโค้ด
+        uses: actions/checkout@v5
+
+      - name: ติดตั้ง Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: ติดตั้งไลบรารี
+        run: pip install -r requirements.txt
+
+      - name: ตรวจ syntax
+        run: python -m py_compile *.py
+
+      # ใช้คีย์ปลอม เพราะขั้นนี้แค่เปิดหน้าแรก ไม่ได้เรียก API จริง
+      - name: ทดสอบเปิดหน้าเว็บ
+        env:
+          ANTHROPIC_API_KEY: dummy
+        run: |
+          python - <<'PY'
+          import main
+          from web import app
+          r = app.test_client().get("/")
+          assert r.status_code == 200, r.status
+          print("เปิดหน้าแรกได้")
+          PY
